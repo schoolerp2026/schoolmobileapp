@@ -1,3 +1,4 @@
+import 'package:school_erp_app/features/employee_attendance/pages/attendance_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -53,6 +54,9 @@ class _HomePageState extends State<HomePage> {
     UserProfile profile,
   ) {
     switch (item.key) {
+      case 'employee-attendance':
+        context.push(AppRoutes.attendance);
+        return;
       case 'leave-apply':
         context.push(AppRoutes.leaveApply);
         return;
@@ -217,6 +221,10 @@ class _HomePageState extends State<HomePage> {
                     ),
                   ),
                   const SizedBox(height: 12),
+                  if (profile.isEmployee && term.isEmpty && activeGroup == null) ...[
+                    EmployeePunchCard(key: ValueKey(profile.employeeId)),
+                    const SizedBox(height: 12),
+                  ],
                   _CompactRoleCard(
                     profile: profile,
                     onTap: () => _openProfileSheet(profile),

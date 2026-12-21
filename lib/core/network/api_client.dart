@@ -38,6 +38,7 @@ class ApiClient {
     if (kDebugMode) {
       dio.interceptors.add(
         PrettyDioLogger(
+          filter: (options, args) => !options.path.contains('employee-attendance'),
           requestHeader: false, // keeps the bearer token out of the console
           requestBody: true,
           responseBody: true,

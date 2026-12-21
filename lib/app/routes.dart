@@ -6,6 +6,7 @@ abstract final class AppRoutes {
   /// Landing page after sign in.
   static const home = '/home';
 
+  static const attendance = '/employee-attendance';
   static const leaveApply = '/leaves/apply';
   static const leaveHistory = '/leaves/history';
   static const leaveRequests = '/leaves/requests';
