@@ -32,6 +32,7 @@ class AccessModuleItem {
   final List<String> resourcePrefixes;
 
   bool isVisibleTo(UserProfile profile) {
+    if (key == 'employee-attendance') return profile.isEmployee;
     if (audience == ModuleAudience.platformAdmin && !profile.isPlatformAdmin) return false;
     if (audience == ModuleAudience.schoolUser && profile.isPlatformAdmin) return false;
     if (staffOnly && profile.userType.isNotEmpty && !profile.isStaff) return false;
@@ -482,6 +483,13 @@ const List<AccessModuleGroup> _moduleCatalog = [
     label: 'Academics',
     icon: Icons.auto_stories_outlined,
     items: [
+      AccessModuleItem(
+        key: 'employee-attendance',
+        label: 'My Attendance',
+        description: 'Review shifts and punch history',
+        icon: Icons.more_time,
+        staffOnly: true,
+      ),
       AccessModuleItem(
         key: 'attendance',
         label: 'Attendance',

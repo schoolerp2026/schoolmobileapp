@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:school_erp_app/features/employee_attendance/pages/attendance_page.dart';
 
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -21,6 +22,9 @@ GoRouter buildRouter(AuthSessionCubit auth) {
     routes: [
       GoRoute(path: AppRoutes.splash, builder: (_, _) => const _SplashPage()),
       GoRoute(path: AppRoutes.login, builder: (_, _) => const LoginPage()),
+      GoRoute(path: AppRoutes.attendance,
+        redirect: (_, _) => auth.state.profile?.isEmployee == true ? null : AppRoutes.home,
+        builder: (_, _) => const AttendancePage()),
       GoRoute(path: AppRoutes.home, builder: (_, _) => const HomePage()),
       GoRoute(path: AppRoutes.leaveApply, builder: (_, _) => const ApplyLeavePage()),
       GoRoute(path: AppRoutes.leaveHistory, builder: (_, _) => const LeaveHistoryPage()),

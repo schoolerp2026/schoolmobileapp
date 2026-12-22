@@ -143,6 +143,7 @@ class UserProfile extends Equatable {
 
   String get fullName => '$firstName $lastName'.trim();
 
+  bool get isEmployee => isStaff && !isPlatformAdmin && employeeId.isNotEmpty;
   bool get isStaff => userType == 'STAFF';
 
   bool get isCentralAdmin => roles.any((role) => role.roleKind == 'CENTRAL_ADMIN');
