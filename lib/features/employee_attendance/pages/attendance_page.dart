@@ -24,7 +24,42 @@ class _AttendanceScope extends StatelessWidget {
       create: (_) =>
           AttendanceCubit(context.read<AttendanceRepository>(), auth.session!)
             ..load(),
-      child: BlocBuilder<AttendanceCubit, AttendanceState>(
+      child: BlocConsumer<AttendanceCubit, AttendanceState>(
+        listenWhen: (_, state) => state.punchError != null,
+        listener: (context, state) {
+          final colors = Theme.of(context).colorScheme;
+          ScaffoldMessenger.of(context)
+            ..removeCurrentSnackBar()
+            ..showSnackBar(
+              SnackBar(
+                behavior: SnackBarBehavior.floating,
+                width: MediaQuery.sizeOf(context).width.clamp(0.0, 408.0) - 32,
+                duration: const Duration(seconds: 4),
+                backgroundColor: colors.errorContainer,
+                showCloseIcon: true,
+                closeIconColor: colors.onErrorContainer,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                content: Row(
+                  children: [
+                    Icon(
+                      Icons.error_outline,
+                      size: 20,
+                      color: colors.onErrorContainer,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        state.punchError!,
+                        style: TextStyle(color: colors.onErrorContainer),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+        },
         builder: (context, state) {
           final cubit = context.read<AttendanceCubit>();
           return Column(
@@ -136,7 +171,7 @@ class EmployeePunchCard extends StatelessWidget {
             const SizedBox(height: 16),
             if (data.enabled)
               PunchSlider(
-                action: action,
+                working: working,
                 onSlide: () => cubit.slide((accuracy) async {
                   if (!context.mounted) return false;
                   return await showDialog<bool>(
@@ -178,8 +213,8 @@ class EmployeePunchCard extends StatelessWidget {
 }
 
 class PunchSlider extends StatefulWidget {
-  const PunchSlider({required this.action, required this.onSlide, super.key});
-  final String action;
+  const PunchSlider({required this.working, required this.onSlide, super.key});
+  final bool working;
   final VoidCallback onSlide;
   @override
   State<PunchSlider> createState() => _PunchSliderState();
@@ -190,7 +225,7 @@ class _PunchSliderState extends State<PunchSlider> {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    final label = 'Slide to ${widget.action}';
+    final label = widget.working ? 'Slide to Punch Out' : 'Slide to Punch In';
     return Semantics(
       label: label,
       button: true,
@@ -215,7 +250,7 @@ class _PunchSliderState extends State<PunchSlider> {
             child: Container(
               height: 56,
               decoration: BoxDecoration(
-                color: colors.primaryContainer,
+                color: widget.working ? colors.error : colors.primaryContainer,
                 borderRadius: BorderRadius.circular(32),
               ),
               child: Stack(
@@ -226,7 +261,9 @@ class _PunchSliderState extends State<PunchSlider> {
                     child: Text(
                       label,
                       style: TextStyle(
-                        color: colors.onPrimaryContainer,
+                        color: widget.working
+                            ? colors.onError
+                            : colors.onPrimaryContainer,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
@@ -235,8 +272,12 @@ class _PunchSliderState extends State<PunchSlider> {
                     left: 4 + distance * value,
                     child: CircleAvatar(
                       radius: 24,
-                      backgroundColor: colors.primary,
-                      foregroundColor: colors.onPrimary,
+                      backgroundColor: widget.working
+                          ? colors.onError
+                          : colors.primary,
+                      foregroundColor: widget.working
+                          ? colors.error
+                          : colors.onPrimary,
                       child: const Icon(Icons.keyboard_double_arrow_right),
                     ),
                   ),

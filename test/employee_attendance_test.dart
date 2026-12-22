@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:school_erp_app/core/network/api_exception.dart';
+import 'package:school_erp_app/core/session/auth_session_cubit.dart';
+import 'package:school_erp_app/features/auth/repository/auth_repository.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:school_erp_app/core/config/access_modules.dart';
 import 'package:school_erp_app/core/session/session.dart';
@@ -9,9 +13,15 @@ import 'package:school_erp_app/features/employee_attendance/data/attendance.dart
 import 'package:school_erp_app/features/employee_attendance/pages/attendance_page.dart';
 import 'package:school_erp_app/features/employee_attendance/repository/attendance_repository.dart';
 
+class _Auth extends Fake implements AuthRepository {}
+
+const _radiusError = 'Outside the office radius of 200 m.';
+
 class _Repo extends Fake implements AttendanceRepository {
   int sent = 0;
   bool denied = false;
+  bool outside = false;
+  bool working = false;
   @override
   Future<Attendance> fetch(Session session, String? month) async => Attendance({
     'month': '2026-12',
@@ -22,7 +32,9 @@ class _Repo extends Fake implements AttendanceRepository {
       {
         'date': '2026-12-21',
         'status': '',
-        'sessions': <Map<String, dynamic>>[],
+        'sessions': <Map<String, dynamic>>[
+          if (working) {'id': 'open', 'in': '09:00', 'minutes': 20},
+        ],
       },
     ],
   });
@@ -49,12 +61,85 @@ class _Repo extends Fake implements AttendanceRepository {
     Attendance data,
     Position position,
   ) async {
+    if (outside) {
+      throw const ApiException(_radiusError, kind: ApiErrorKind.rejected);
+    }
     sent++;
-    return data;
+    working = !working;
+    return fetch(session, null);
   }
 }
 
 void main() {
+  for (final working in [false, true]) {
+    final action = working ? 'Punch Out' : 'Punch In';
+    testWidgets(
+      '$action error floats briefly and leaves the slider available',
+      (tester) async {
+        final auth = AuthSessionCubit(_Auth())
+          ..signedIn(
+            const Session(accessToken: 'test', refreshToken: 'test'),
+            const UserProfile(
+              firstName: 'Test',
+              lastName: 'Staff',
+              email: '',
+              userType: 'STAFF',
+              schoolName: 'School',
+              employeeId: 'E1',
+            ),
+          );
+        addTearDown(auth.close);
+        final repo = _Repo()
+          ..outside = true
+          ..working = working;
+        await tester.pumpWidget(
+          RepositoryProvider<AttendanceRepository>.value(
+            value: repo,
+            child: BlocProvider.value(
+              value: auth,
+              child: const MaterialApp(
+                home: Scaffold(body: EmployeePunchCard()),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final slider = find.byType(PunchSlider);
+        final colors = Theme.of(tester.element(slider)).colorScheme;
+        Color? trackColor() {
+          final track = tester.widget<Container>(
+            find.descendant(of: slider, matching: find.byType(Container)).first,
+          );
+          return (track.decoration! as BoxDecoration).color;
+        }
+
+        final initial = working ? colors.error : colors.primaryContainer;
+        expect(trackColor(), initial);
+        final before = tester.getTopLeft(slider);
+        tester.widget<PunchSlider>(slider).onSlide();
+        // The progress indicator keeps animating while confirmation is open.
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 350));
+        await tester.tap(find.text(action));
+        await tester.pumpAndSettle();
+        expect(find.widgetWithText(SnackBar, _radiusError), findsOneWidget);
+        expect(find.text(_radiusError), findsOneWidget);
+        expect(tester.getTopLeft(slider), before);
+        await tester.pump(const Duration(seconds: 5));
+        await tester.pumpAndSettle();
+        expect(find.text(_radiusError), findsNothing);
+        expect(find.text('Slide to $action'), findsOneWidget);
+        expect(trackColor(), initial);
+        repo.outside = false;
+        tester.widget<PunchSlider>(slider).onSlide();
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 350));
+        await tester.tap(find.text(action));
+        await tester.pumpAndSettle();
+        expect(trackColor(), working ? colors.primaryContainer : colors.error);
+      },
+    );
+  }
   test('Only staff with employee profiles see My Attendance', () {
     bool visible(String type, String id) => filterAccessModules(
       UserProfile(
@@ -82,7 +167,7 @@ void main() {
       await cubit.load();
       repo.denied = true;
       await cubit.slide((_) async => true);
-      expect(cubit.state.error, 'Denied');
+      expect(cubit.state.punchError, 'Denied');
       repo.denied = false;
       await cubit.slide((_) async => false);
       expect(repo.sent, 0);
@@ -97,7 +182,7 @@ void main() {
         home: Scaffold(
           body: SizedBox(
             width: 320,
-            child: PunchSlider(action: 'Punch In', onSlide: () => slides++),
+            child: PunchSlider(working: false, onSlide: () => slides++),
           ),
         ),
       ),
