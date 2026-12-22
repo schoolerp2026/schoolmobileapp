@@ -60,6 +60,188 @@ class UserLocationSummary extends Equatable {
   List<Object?> get props => [id, name, code];
 }
 
+/// Active school academic session (year) returned by `/auth/me`.
+class AcademicSessionSummary extends Equatable {
+  const AcademicSessionSummary({
+    required this.id,
+    required this.name,
+    this.isCurrent = true,
+  });
+
+  factory AcademicSessionSummary.fromJson(Map<String, Object?> json) {
+    return AcademicSessionSummary(
+      id: json['id']?.toString() ?? '',
+      name: json['name']?.toString() ?? '',
+      isCurrent: json['isCurrent'] == true,
+    );
+  }
+
+  final String id;
+  final String name;
+  final bool isCurrent;
+
+  @override
+  List<Object?> get props => [id, name, isCurrent];
+}
+
+/// A class/section assigned to the signed-in teacher.
+class AssignedClassSummary extends Equatable {
+  const AssignedClassSummary({
+    required this.id,
+    required this.name,
+    this.section = '',
+    this.academicYearId = '',
+    this.isClassTeacher = false,
+  });
+
+  factory AssignedClassSummary.fromJson(Map<String, Object?> json) {
+    return AssignedClassSummary(
+      id: json['id']?.toString() ?? '',
+      name: json['name']?.toString() ?? '',
+      section: json['section']?.toString() ?? '',
+      academicYearId: json['academicYearId']?.toString() ?? '',
+      isClassTeacher: json['isClassTeacher'] == true,
+    );
+  }
+
+  final String id;
+  final String name;
+  final String section;
+  final String academicYearId;
+  final bool isClassTeacher;
+
+  String get label => section.isEmpty ? name : '$name - $section';
+
+  @override
+  List<Object?> get props => [id, name, section, academicYearId, isClassTeacher];
+}
+
+/// A subject assigned to the signed-in teacher.
+class AssignedSubjectSummary extends Equatable {
+  const AssignedSubjectSummary({
+    required this.id,
+    required this.name,
+    this.code = '',
+    this.isElective = false,
+  });
+
+  factory AssignedSubjectSummary.fromJson(Map<String, Object?> json) {
+    return AssignedSubjectSummary(
+      id: json['id']?.toString() ?? '',
+      name: json['name']?.toString() ?? '',
+      code: json['code']?.toString() ?? '',
+      isElective: json['isElective'] == true,
+    );
+  }
+
+  final String id;
+  final String name;
+  final String code;
+  final bool isElective;
+
+  @override
+  List<Object?> get props => [id, name, code, isElective];
+}
+
+/// Signed-in teacher's personal academic scope from `/auth/me`.
+class TeacherAcademicSummary extends Equatable {
+  const TeacherAcademicSummary({
+    required this.id,
+    this.employeeId = '',
+    this.designation = '',
+    this.assignedClasses = const [],
+    this.assignedSubjects = const [],
+  });
+
+  factory TeacherAcademicSummary.fromJson(Map<String, Object?> json) {
+    final rawClasses = json['assignedClasses'];
+    final rawSubjects = json['assignedSubjects'];
+    return TeacherAcademicSummary(
+      id: json['id']?.toString() ?? '',
+      employeeId: json['employeeId']?.toString() ?? '',
+      designation: json['designation']?.toString() ?? '',
+      assignedClasses: rawClasses is List<Object?>
+          ? [
+              for (final item in rawClasses)
+                if (item is Map<String, Object?>) AssignedClassSummary.fromJson(item),
+            ]
+          : const [],
+      assignedSubjects: rawSubjects is List<Object?>
+          ? [
+              for (final item in rawSubjects)
+                if (item is Map<String, Object?>) AssignedSubjectSummary.fromJson(item),
+            ]
+          : const [],
+    );
+  }
+
+  final String id;
+  final String employeeId;
+  final String designation;
+  final List<AssignedClassSummary> assignedClasses;
+  final List<AssignedSubjectSummary> assignedSubjects;
+
+  @override
+  List<Object?> get props => [id, employeeId, designation, assignedClasses, assignedSubjects];
+}
+
+/// Signed-in student's own class, section, and academic session from `/auth/me`.
+class StudentAcademicSummary extends Equatable {
+  const StudentAcademicSummary({
+    required this.id,
+    this.admissionNo = '',
+    this.rollNumber = '',
+    this.classId = '',
+    this.className = '',
+    this.section = '',
+    this.academicYearId = '',
+    this.academicYearName = '',
+    this.electiveSubjectIds = const [],
+  });
+
+  factory StudentAcademicSummary.fromJson(Map<String, Object?> json) {
+    final rawElectives = json['electiveSubjectIds'];
+    return StudentAcademicSummary(
+      id: json['id']?.toString() ?? '',
+      admissionNo: json['admissionNo']?.toString() ?? '',
+      rollNumber: json['rollNumber']?.toString() ?? '',
+      classId: json['classId']?.toString() ?? '',
+      className: json['className']?.toString() ?? '',
+      section: json['section']?.toString() ?? '',
+      academicYearId: json['academicYearId']?.toString() ?? '',
+      academicYearName: json['academicYearName']?.toString() ?? '',
+      electiveSubjectIds: rawElectives is List<Object?>
+          ? [for (final id in rawElectives) if (id != null) id.toString()]
+          : const [],
+    );
+  }
+
+  final String id;
+  final String admissionNo;
+  final String rollNumber;
+  final String classId;
+  final String className;
+  final String section;
+  final String academicYearId;
+  final String academicYearName;
+  final List<String> electiveSubjectIds;
+
+  String get classLabel => section.isEmpty ? className : '$className - $section';
+
+  @override
+  List<Object?> get props => [
+        id,
+        admissionNo,
+        rollNumber,
+        classId,
+        className,
+        section,
+        academicYearId,
+        academicYearName,
+        electiveSubjectIds,
+      ];
+}
+
 /// The signed-in person, from `GET /auth/me`.
 class UserProfile extends Equatable {
   const UserProfile({
@@ -77,9 +259,12 @@ class UserProfile extends Equatable {
     this.roles = const [],
     this.locations = const [],
     this.permissions = const [],
+    this.academicSession,
+    this.teacherProfile,
+    this.studentProfile,
   });
 
-  /// Reads the `/auth/me` payload: `{ user, school, locations, roles, permissions }`.
+  /// Reads the `/auth/me` payload: `{ user, school, locations, roles, permissions, ... }`.
   factory UserProfile.fromJson(Map<String, Object?> json) {
     final user = _map(json['user']);
     final school = _map(json['school']);
@@ -108,6 +293,10 @@ class UserProfile extends Equatable {
             .toList(growable: false)
         : const <String>[];
 
+    final sessionMap = _map(json['academicSession']);
+    final teacherMap = _map(json['teacherProfile']);
+    final studentMap = _map(json['studentProfile']);
+
     return UserProfile(
       userId: _text(user['id']),
       firstName: _text(user['firstName']),
@@ -123,6 +312,12 @@ class UserProfile extends Equatable {
       roles: parsedRoles,
       locations: parsedLocations,
       permissions: parsedPermissions,
+      academicSession:
+          sessionMap.isNotEmpty ? AcademicSessionSummary.fromJson(sessionMap) : null,
+      teacherProfile:
+          teacherMap.isNotEmpty ? TeacherAcademicSummary.fromJson(teacherMap) : null,
+      studentProfile:
+          studentMap.isNotEmpty ? StudentAcademicSummary.fromJson(studentMap) : null,
     );
   }
 
@@ -140,11 +335,16 @@ class UserProfile extends Equatable {
   final List<UserRoleSummary> roles;
   final List<UserLocationSummary> locations;
   final List<String> permissions;
+  final AcademicSessionSummary? academicSession;
+  final TeacherAcademicSummary? teacherProfile;
+  final StudentAcademicSummary? studentProfile;
 
   String get fullName => '$firstName $lastName'.trim();
 
   bool get isEmployee => isStaff && !isPlatformAdmin && employeeId.isNotEmpty;
   bool get isStaff => userType == 'STAFF';
+  bool get isStudent => userType == 'STUDENT';
+  bool get isTeacher => isStaff && teacherProfile != null;
 
   bool get isCentralAdmin => roles.any((role) => role.roleKind == 'CENTRAL_ADMIN');
 
@@ -181,5 +381,8 @@ class UserProfile extends Equatable {
         roles,
         locations,
         permissions,
+        academicSession,
+        teacherProfile,
+        studentProfile,
       ];
 }

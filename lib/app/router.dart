@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:school_erp_app/features/academics/pages/academics_page.dart';
 import 'package:school_erp_app/features/employee_attendance/pages/attendance_page.dart';
 
 import 'package:flutter/material.dart';
@@ -26,6 +27,12 @@ GoRouter buildRouter(AuthSessionCubit auth) {
         redirect: (_, _) => auth.state.profile?.isEmployee == true ? null : AppRoutes.home,
         builder: (_, _) => const AttendancePage()),
       GoRoute(path: AppRoutes.home, builder: (_, _) => const HomePage()),
+      GoRoute(
+        path: AppRoutes.academics,
+        builder: (_, state) => AcademicsPage(
+          initialTab: AcademicsPage.parseTab(state.uri.queryParameters['tab']),
+        ),
+      ),
       GoRoute(path: AppRoutes.leaveApply, builder: (_, _) => const ApplyLeavePage()),
       GoRoute(path: AppRoutes.leaveHistory, builder: (_, _) => const LeaveHistoryPage()),
       GoRoute(

@@ -57,6 +57,14 @@ class _HomePageState extends State<HomePage> {
       case 'employee-attendance':
         context.push(AppRoutes.attendance);
         return;
+      case 'attendance':
+      case 'homework':
+      case 'timetable':
+      case 'syllabus':
+      case 'lesson-planner':
+      case 'exams':
+        context.push('${AppRoutes.academics}?tab=${item.key}');
+        return;
       case 'leave-apply':
         context.push(AppRoutes.leaveApply);
         return;
@@ -229,6 +237,15 @@ class _HomePageState extends State<HomePage> {
                     profile: profile,
                     onTap: () => _openProfileSheet(profile),
                   ),
+                  if ((profile.academicSession != null || profile.isStudent || profile.isTeacher) &&
+                      term.isEmpty &&
+                      activeGroup == null) ...[
+                    const SizedBox(height: 10),
+                    _AcademicSessionCard(
+                      profile: profile,
+                      onTap: () => context.push(AppRoutes.academics),
+                    ),
+                  ],
                   const SizedBox(height: 18),
                   Row(
                     children: [
@@ -320,6 +337,7 @@ class _HomePageState extends State<HomePage> {
       ),
       bottomNavigationBar: _HomeBottomBar(
         hasTimetable: timetableEntry != null,
+        hasAcademicsShortcut: timetableEntry == null && (profile.isStudent || profile.isTeacher),
         hasLeave: leaveShortcut != null,
         onBackDrag: _handleTaskbarBack,
         onHomeTap: () {
@@ -332,6 +350,8 @@ class _HomePageState extends State<HomePage> {
         onSecondaryTap: () {
           if (timetableEntry != null) {
             _openModule(context, timetableEntry.group, timetableEntry.item, profile);
+          } else if (profile.isStudent || profile.isTeacher) {
+            context.push(AppRoutes.academics);
           } else {
             _scaffoldKey.currentState?.openDrawer();
           }
@@ -604,9 +624,88 @@ class _EmptyAccessCard extends StatelessWidget {
   }
 }
 
+class _AcademicSessionCard extends StatelessWidget {
+  const _AcademicSessionCard({
+    required this.profile,
+    required this.onTap,
+  });
+
+  final UserProfile profile;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final sessionLabel = profile.academicSession?.name.isNotEmpty == true
+        ? 'Academic Session · ${profile.academicSession!.name}'
+        : 'Academic Session';
+
+    final subtitle = profile.isStudent
+        ? [
+            if (profile.studentProfile?.classLabel.isNotEmpty == true)
+              profile.studentProfile!.classLabel,
+            'My Timetable, Homework & Results',
+          ].join(' · ')
+        : profile.isTeacher
+            ? '${profile.teacherProfile!.assignedClasses.length} classes · ${profile.teacherProfile!.assignedSubjects.length} subjects (My Scope)'
+            : 'View academic schedule and session';
+
+    return Material(
+      color: colors.primaryContainer.withValues(alpha: 0.35),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: colors.primary.withValues(alpha: 0.25)),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+          child: Row(
+            children: [
+              CircleAvatar(
+                radius: 18,
+                backgroundColor: colors.primary,
+                foregroundColor: colors.onPrimary,
+                child: const Icon(Icons.auto_stories_outlined, size: 18),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      sessionLabel,
+                      style: theme.textTheme.labelLarge?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: colors.primary,
+                      ),
+                    ),
+                    Text(
+                      subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: colors.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(Icons.chevron_right, color: colors.primary),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _HomeBottomBar extends StatelessWidget {
   const _HomeBottomBar({
     required this.hasTimetable,
+    this.hasAcademicsShortcut = false,
     required this.hasLeave,
     required this.onBackDrag,
     required this.onHomeTap,
@@ -616,6 +715,7 @@ class _HomeBottomBar extends StatelessWidget {
   });
 
   final bool hasTimetable;
+  final bool hasAcademicsShortcut;
   final bool hasLeave;
   final VoidCallback onBackDrag;
   final VoidCallback onHomeTap;
@@ -634,8 +734,10 @@ class _HomeBottomBar extends StatelessWidget {
         onTap: onHomeTap,
       ),
       _BottomItem(
-        icon: hasTimetable ? Icons.schedule_outlined : Icons.menu_open_outlined,
-        label: hasTimetable ? 'Timetable' : 'Sidebar',
+        icon: hasTimetable
+            ? Icons.schedule_outlined
+            : (hasAcademicsShortcut ? Icons.auto_stories_outlined : Icons.menu_open_outlined),
+        label: hasTimetable ? 'Timetable' : (hasAcademicsShortcut ? 'Academics' : 'Sidebar'),
         active: false,
         onTap: onSecondaryTap,
       ),
