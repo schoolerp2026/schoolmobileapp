@@ -14,6 +14,7 @@ enum AcademicsTab {
   syllabus,
   lessons,
   exams,
+  teachingMaterials,
 }
 
 class AcademicsState extends Equatable {
@@ -175,6 +176,8 @@ class AcademicsCubit extends Cubit<AcademicsState> {
                     ? await _repository.fetchTeacherExams(_session, academicYearId: yearId)
                     : const <ExamSummaryItem>[]);
           emit(state.copyWith(loading: false, exams: items));
+        case AcademicsTab.teachingMaterials:
+          emit(state.copyWith(loading: false));
       }
     } on ApiException catch (err) {
       emit(state.copyWith(loading: false, error: err.message));

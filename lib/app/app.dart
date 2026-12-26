@@ -1,5 +1,7 @@
 import 'package:school_erp_app/features/academics/repository/academics_repository.dart';
+import 'package:school_erp_app/features/academics/repository/teaching_materials_repository.dart';
 import 'package:school_erp_app/features/employee_attendance/repository/attendance_repository.dart';
+import 'package:school_erp_app/features/fees/repository/fee_repository.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -67,6 +69,8 @@ class _SchoolErpAppState extends State<SchoolErpApp> {
         RepositoryProvider.value(value: _leaveRepository),
         RepositoryProvider(create: (_) => AttendanceRepository(widget.dependencies.api)),
         RepositoryProvider(create: (_) => AcademicsRepository(widget.dependencies.api)),
+        RepositoryProvider(create: (_) => TeachingMaterialsRepository(widget.dependencies.api)),
+        RepositoryProvider(create: (_) => FeeRepository(widget.dependencies.api)),
       ],
       child: MultiBlocProvider(
         providers: [BlocProvider.value(value: _authCubit)],

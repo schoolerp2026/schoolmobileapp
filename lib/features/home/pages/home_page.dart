@@ -54,6 +54,9 @@ class _HomePageState extends State<HomePage> {
     UserProfile profile,
   ) {
     switch (item.key) {
+      case 'my-fees':
+        context.push(AppRoutes.myFees);
+        return;
       case 'employee-attendance':
         context.push(AppRoutes.attendance);
         return;
@@ -63,6 +66,7 @@ class _HomePageState extends State<HomePage> {
       case 'syllabus':
       case 'lesson-planner':
       case 'exams':
+      case 'teaching-materials':
         context.push('${AppRoutes.academics}?tab=${item.key}');
         return;
       case 'leave-apply':
@@ -73,6 +77,18 @@ class _HomePageState extends State<HomePage> {
         return;
       case 'leave-requests':
         context.push(AppRoutes.leaveRequests);
+        return;
+      case 'leave-balances':
+        context.push(AppRoutes.leaveBalances);
+        return;
+      case 'leave-types':
+        context.push(AppRoutes.leaveTypes);
+        return;
+      case 'leave-calendar':
+        context.push(AppRoutes.leaveCalendar);
+        return;
+      case 'leave-holidays':
+        context.push(AppRoutes.leaveHolidays);
         return;
     }
     final granted = item.grantedPermissions(profile);
@@ -246,6 +262,12 @@ class _HomePageState extends State<HomePage> {
                       onTap: () => context.push(AppRoutes.academics),
                     ),
                   ],
+                  if (profile.isStudent && term.isEmpty && activeGroup == null) ...[
+                    const SizedBox(height: 10),
+                    _MyFeesQuickCard(
+                      onTap: () => context.push(AppRoutes.myFees),
+                    ),
+                  ],
                   const SizedBox(height: 18),
                   Row(
                     children: [
@@ -339,6 +361,7 @@ class _HomePageState extends State<HomePage> {
         hasTimetable: timetableEntry != null,
         hasAcademicsShortcut: timetableEntry == null && (profile.isStudent || profile.isTeacher),
         hasLeave: leaveShortcut != null,
+        hasMyFeesShortcut: profile.isStudent,
         onBackDrag: _handleTaskbarBack,
         onHomeTap: () {
           _searchController.clear();
@@ -359,6 +382,7 @@ class _HomePageState extends State<HomePage> {
         onLeaveTap: leaveShortcut == null
             ? null
             : () => _openModule(context, leaveShortcut.group, leaveShortcut.item, profile),
+        onMyFeesTap: profile.isStudent ? () => context.push(AppRoutes.myFees) : null,
         onProfileTap: () => _openProfileSheet(profile),
       ),
     );
@@ -702,25 +726,90 @@ class _AcademicSessionCard extends StatelessWidget {
   }
 }
 
+class _MyFeesQuickCard extends StatelessWidget {
+  const _MyFeesQuickCard({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+
+    return Material(
+      color: colors.secondaryContainer.withValues(alpha: 0.45),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: colors.primary.withValues(alpha: 0.25)),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+          child: Row(
+            children: [
+              CircleAvatar(
+                radius: 18,
+                backgroundColor: colors.primary,
+                foregroundColor: colors.onPrimary,
+                child: const Icon(Icons.account_balance_wallet_outlined, size: 18),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'My Fees & Online Payment',
+                      style: theme.textTheme.labelLarge?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: colors.primary,
+                      ),
+                    ),
+                    Text(
+                      'Pay monthly fee installments via Razorpay & view receipts',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: colors.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(Icons.chevron_right, color: colors.primary),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _HomeBottomBar extends StatelessWidget {
   const _HomeBottomBar({
     required this.hasTimetable,
     this.hasAcademicsShortcut = false,
     required this.hasLeave,
+    this.hasMyFeesShortcut = false,
     required this.onBackDrag,
     required this.onHomeTap,
     required this.onSecondaryTap,
     required this.onLeaveTap,
+    this.onMyFeesTap,
     required this.onProfileTap,
   });
 
   final bool hasTimetable;
   final bool hasAcademicsShortcut;
   final bool hasLeave;
+  final bool hasMyFeesShortcut;
   final VoidCallback onBackDrag;
   final VoidCallback onHomeTap;
   final VoidCallback onSecondaryTap;
   final VoidCallback? onLeaveTap;
+  final VoidCallback? onMyFeesTap;
   final VoidCallback onProfileTap;
 
   @override
@@ -741,7 +830,14 @@ class _HomeBottomBar extends StatelessWidget {
         active: false,
         onTap: onSecondaryTap,
       ),
-      if (hasLeave && onLeaveTap != null)
+      if (hasMyFeesShortcut && onMyFeesTap != null)
+        _BottomItem(
+          icon: Icons.account_balance_wallet_outlined,
+          label: 'My Fees',
+          active: false,
+          onTap: onMyFeesTap!,
+        )
+      else if (hasLeave && onLeaveTap != null)
         _BottomItem(
           icon: Icons.calendar_month_outlined,
           label: 'Leave',

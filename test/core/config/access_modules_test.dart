@@ -108,4 +108,28 @@ void main() {
       ['fee-management', 'expense-claims', 'ledger'],
     );
   });
+
+  test('shows My Fees module for a Student without staff Finance tabs', () {
+    const studentProfile = UserProfile(
+      firstName: 'Ananya',
+      lastName: 'Chatterjee',
+      email: 'ananya@subvid.edu.in',
+      userType: 'STUDENT',
+      schoolName: 'Subhasgram Vidyalaya',
+      permissions: ['homework:read', 'syllabus:read', 'exams:read'],
+    );
+
+    final groups = filterAccessModules(studentProfile);
+    final itemKeys = groups.expand((g) => g.items).map((i) => i.key).toList();
+
+    expect(itemKeys, containsAll(['my-fees', 'teaching-materials', 'leave-holidays']));
+    expect(itemKeys, isNot(contains('fee-management')));
+    expect(itemKeys, isNot(contains('employee-attendance')));
+    expect(itemKeys, isNot(contains('leave-apply')));
+    expect(itemKeys, isNot(contains('leave-history')));
+    expect(itemKeys, isNot(contains('leave-balances')));
+    expect(itemKeys, isNot(contains('leave-types')));
+    expect(itemKeys, isNot(contains('leave-calendar')));
+    expect(itemKeys, isNot(contains('leave-requests')));
+  });
 }
