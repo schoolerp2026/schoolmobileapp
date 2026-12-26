@@ -58,12 +58,26 @@ class ApiClient {
   }) =>
       _send('GET', path, queryParameters: queryParameters, session: session);
 
+  Future<({Object? data, Map<String, Object?> meta})> getWithMeta(
+    String path, {
+    Map<String, String>? queryParameters,
+    Session? session,
+  }) =>
+      _sendWithMeta('GET', path, queryParameters: queryParameters, session: session);
+
   Future<Object?> post(
     String path, {
     Map<String, Object?> body = const {},
     Session? session,
   }) =>
       _send('POST', path, body: body, session: session);
+
+  Future<Object?> put(
+    String path, {
+    Map<String, Object?> body = const {},
+    Session? session,
+  }) =>
+      _send('PUT', path, body: body, session: session);
 
   Future<Object?> patch(
     String path, {
@@ -72,15 +86,49 @@ class ApiClient {
   }) =>
       _send('PATCH', path, body: body, session: session);
 
+  Future<Object?> delete(
+    String path, {
+    Map<String, Object?> body = const {},
+    Session? session,
+  }) =>
+      _send('DELETE', path, body: body, session: session);
+
+  Future<Object?> postMultipart(
+    String path, {
+    required FormData formData,
+    Session? session,
+  }) =>
+      _send('POST', path, body: formData, session: session, isMultipart: true);
+
   Future<Object?> _send(
     String method,
     String path, {
     Map<String, String>? queryParameters,
-    Map<String, Object?>? body,
+    Object? body,
     Session? session,
+    bool isMultipart = false,
+  }) async {
+    final res = await _sendWithMeta(
+      method,
+      path,
+      queryParameters: queryParameters,
+      body: body,
+      session: session,
+      isMultipart: isMultipart,
+    );
+    return res.data;
+  }
+
+  Future<({Object? data, Map<String, Object?> meta})> _sendWithMeta(
+    String method,
+    String path, {
+    Map<String, String>? queryParameters,
+    Object? body,
+    Session? session,
+    bool isMultipart = false,
   }) async {
     final headers = <String, String>{
-      'Content-Type': 'application/json',
+      if (!isMultipart) 'Content-Type': 'application/json',
       'Accept': 'application/json',
       if (session != null) 'Authorization': 'Bearer ${session.accessToken}',
     };
@@ -118,7 +166,7 @@ class ApiClient {
     final json = _asMap(response.data);
 
     if (status >= 200 && status < 300 && json?['success'] == true) {
-      return json?['data'];
+      return (data: json?['data'], meta: _asMap(json?['meta']) ?? const <String, Object?>{});
     }
 
     if (status == 401 && session != null) {

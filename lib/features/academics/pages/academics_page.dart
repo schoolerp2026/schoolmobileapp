@@ -7,6 +7,7 @@ import 'package:school_erp_app/features/academics/repository/academics_repositor
 import 'package:school_erp_app/features/academics/widgets/academics_curriculum_tabs.dart';
 import 'package:school_erp_app/features/academics/widgets/academics_overview_tab.dart';
 import 'package:school_erp_app/features/academics/widgets/academics_schedule_tabs.dart';
+import 'package:school_erp_app/features/academics/widgets/teaching_materials_tab.dart';
 import 'package:school_erp_app/features/auth/data/user_profile.dart';
 
 class AcademicsPage extends StatelessWidget {
@@ -22,6 +23,7 @@ class AcademicsPage extends StatelessWidget {
       'syllabus' => AcademicsTab.syllabus,
       'lesson-planner' || 'lessons' => AcademicsTab.lessons,
       'exams' => AcademicsTab.exams,
+      'teaching-materials' => AcademicsTab.teachingMaterials,
       _ => AcademicsTab.overview,
     };
   }
@@ -171,6 +173,7 @@ class _AcademicsView extends StatelessWidget {
           items: state.exams,
           isStudent: profile.isStudent,
         ),
+      AcademicsTab.teachingMaterials => TeachingMaterialsTabView(profile: profile),
     };
   }
 
@@ -192,6 +195,12 @@ class _AcademicsView extends StatelessWidget {
           AcademicsTab.exams,
           profile.isStudent ? 'My Results' : 'Exams',
           Icons.grading_outlined,
+        ),
+      if (profile.isStudent || profile.hasPermission('teaching_materials:read'))
+        const _TabConfig(
+          AcademicsTab.teachingMaterials,
+          'Teaching Materials',
+          Icons.folder_copy_outlined,
         ),
     ];
   }

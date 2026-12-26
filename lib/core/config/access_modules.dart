@@ -33,6 +33,15 @@ class AccessModuleItem {
 
   bool isVisibleTo(UserProfile profile) {
     if (key == 'employee-attendance') return profile.isEmployee;
+    if (key == 'my-fees') return !profile.isPlatformAdmin && profile.isStudent;
+    if (key == 'teaching-materials') {
+      return !profile.isPlatformAdmin &&
+          (profile.isStudent || profile.hasPermission('teaching_materials:read'));
+    }
+    if (key == 'leave-holidays') {
+      return !profile.isPlatformAdmin &&
+          (profile.isStudent || profile.hasAnyPermission(anyPermissions));
+    }
     if (audience == ModuleAudience.platformAdmin && !profile.isPlatformAdmin) return false;
     if (audience == ModuleAudience.schoolUser && profile.isPlatformAdmin) return false;
     if (staffOnly && profile.userType.isNotEmpty && !profile.isStaff) return false;
@@ -402,6 +411,12 @@ const List<AccessModuleGroup> _moduleCatalog = [
     icon: Icons.account_balance_wallet_outlined,
     items: [
       AccessModuleItem(
+        key: 'my-fees',
+        label: 'My Fees',
+        description: 'View monthly fee installments, receipts and pay online',
+        icon: Icons.account_balance_wallet_outlined,
+      ),
+      AccessModuleItem(
         key: 'fee-management',
         label: 'Fee Management',
         description: 'Fee structures, collection, plans and invoices',
@@ -564,6 +579,14 @@ const List<AccessModuleGroup> _moduleCatalog = [
         icon: Icons.edit_calendar_outlined,
         permission: 'lesson_planner:read',
         resourcePrefixes: ['lesson_planner:'],
+      ),
+      AccessModuleItem(
+        key: 'teaching-materials',
+        label: 'Teaching Materials',
+        description: 'Class notes, handouts and period study files',
+        icon: Icons.folder_copy_outlined,
+        permission: 'teaching_materials:read',
+        resourcePrefixes: ['teaching_materials:'],
       ),
     ],
   ),

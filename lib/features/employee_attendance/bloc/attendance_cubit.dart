@@ -8,9 +8,15 @@ import '../data/attendance.dart';
 import '../repository/attendance_repository.dart';
 
 class AttendanceState {
-  const AttendanceState({this.data, this.error, this.busy = false});
+  const AttendanceState({
+    this.data,
+    this.error,
+    this.punchError,
+    this.busy = false,
+  });
   final Attendance? data;
   final String? error;
+  final String? punchError;
   final bool busy;
 }
 
@@ -38,10 +44,13 @@ class AttendanceCubit extends Cubit<AttendanceState> {
         throw StateError('Location expired. Slide again to get a fresh fix.');
       }
       return repo.punch(session, data, position);
-    });
+    }, isPunch: true);
   }
 
-  Future<void> _run(Future<Attendance> Function() operation) async {
+  Future<void> _run(
+    Future<Attendance> Function() operation, {
+    bool isPunch = false,
+  }) async {
     if (state.busy || isClosed) return;
     final previous = state.data;
     emit(AttendanceState(data: previous, busy: true));
@@ -57,7 +66,13 @@ class AttendanceCubit extends Cubit<AttendanceState> {
         StateError() => e.message,
         _ => 'Attendance unavailable. Please retry.',
       };
-      emit(AttendanceState(data: previous, error: message));
+      emit(
+        AttendanceState(
+          data: previous,
+          error: isPunch ? null : message,
+          punchError: isPunch ? message : null,
+        ),
+      );
     }
   }
 }

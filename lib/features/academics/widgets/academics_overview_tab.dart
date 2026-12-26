@@ -172,6 +172,12 @@ class AcademicsOverviewTab extends StatelessWidget {
                 label: profile.isStudent ? 'My Results' : 'Exams',
                 onTap: () => onSelectTab(AcademicsTab.exams),
               ),
+            if (profile.isStudent || profile.hasPermission('teaching_materials:read'))
+              _HubShortcutChip(
+                icon: Icons.folder_copy_outlined,
+                label: 'Teaching Materials',
+                onTap: () => onSelectTab(AcademicsTab.teachingMaterials),
+              ),
           ],
         ),
       ],

@@ -4,6 +4,11 @@ import 'package:school_erp_app/features/auth/data/user_profile.dart';
 import 'package:school_erp_app/features/home/widgets/module_grid_card.dart';
 
 const _shortcutOrder = <String>[
+  'my-fees',
+  'teaching-materials',
+  'leave-holidays',
+  'leave-balances',
+  'leave-calendar',
   'leave-apply',
   'leave-history',
   'leave-requests',

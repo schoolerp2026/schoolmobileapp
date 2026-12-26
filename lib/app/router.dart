@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:school_erp_app/features/academics/pages/academics_page.dart';
 import 'package:school_erp_app/features/employee_attendance/pages/attendance_page.dart';
+import 'package:school_erp_app/features/fees/pages/my_fees_page.dart';
 
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -10,7 +11,11 @@ import 'package:school_erp_app/core/session/auth_session_state.dart';
 import 'package:school_erp_app/features/auth/pages/login_page.dart';
 import 'package:school_erp_app/features/home/pages/home_page.dart';
 import 'package:school_erp_app/features/leaves/pages/apply_leave_page.dart';
+import 'package:school_erp_app/features/leaves/pages/leave_balance_page.dart';
+import 'package:school_erp_app/features/leaves/pages/leave_calendar_page.dart';
 import 'package:school_erp_app/features/leaves/pages/leave_history_page.dart';
+import 'package:school_erp_app/features/leaves/pages/leave_holidays_page.dart';
+import 'package:school_erp_app/features/leaves/pages/leave_types_page.dart';
 
 /// Route graph with the sign-in guard. The guard reads [AuthSessionCubit.state] and runs again
 /// whenever the cubit emits (refreshListenable), so sign in, sign out and an expired session all
@@ -33,11 +38,31 @@ GoRouter buildRouter(AuthSessionCubit auth) {
           initialTab: AcademicsPage.parseTab(state.uri.queryParameters['tab']),
         ),
       ),
+      GoRoute(path: AppRoutes.myFees, builder: (_, _) => const MyFeesPage()),
       GoRoute(path: AppRoutes.leaveApply, builder: (_, _) => const ApplyLeavePage()),
       GoRoute(path: AppRoutes.leaveHistory, builder: (_, _) => const LeaveHistoryPage()),
       GoRoute(
         path: AppRoutes.leaveRequests,
         builder: (_, _) => const LeaveHistoryPage(team: true),
+      ),
+      GoRoute(
+        path: AppRoutes.leaveBalances,
+        redirect: (_, _) => auth.state.profile?.isStudent == true ? AppRoutes.home : null,
+        builder: (_, _) => const LeaveBalancePage(),
+      ),
+      GoRoute(
+        path: AppRoutes.leaveTypes,
+        redirect: (_, _) => auth.state.profile?.isStudent == true ? AppRoutes.home : null,
+        builder: (_, _) => const LeaveTypesPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.leaveCalendar,
+        redirect: (_, _) => auth.state.profile?.isStudent == true ? AppRoutes.home : null,
+        builder: (_, _) => const LeaveCalendarPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.leaveHolidays,
+        builder: (_, _) => const LeaveHolidaysPage(),
       ),
     ],
   );

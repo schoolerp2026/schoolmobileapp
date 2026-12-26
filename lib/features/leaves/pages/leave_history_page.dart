@@ -80,6 +80,12 @@ class _LeaveHistoryView extends StatelessWidget {
           appBar: AppBar(
             title: Text(team ? 'Leave Requests' : 'My Leave History'),
             actions: [
+              if (!team && !(profile?.isStudent ?? false))
+                IconButton(
+                  tooltip: 'My Leave Balance',
+                  icon: const Icon(Icons.balance_outlined),
+                  onPressed: () => context.push(AppRoutes.leaveBalances),
+                ),
               IconButton(
                 tooltip: 'Refresh status',
                 icon: const Icon(Icons.refresh),
